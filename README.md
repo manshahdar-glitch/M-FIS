@@ -1,8 +1,7 @@
 # M-FIS: Multimodal Fuzziness-based Instance Selection
 
 Reproducibility repository for the paper
-**"Cross-modal fuzziness-based instance selection for data-efficient adaptation of
-multimodal foundation models in clinical and crisis screening."**
+**"Cross-Modal Fuzziness-Guided Instance Selection for Data-Efficient Learning with Multimodal Foundation Models."**
 
 M-FIS selects a compact, class-balanced subset of paired image–text samples for the
 data-efficient adaptation of a frozen multimodal foundation model. It scores each sample
