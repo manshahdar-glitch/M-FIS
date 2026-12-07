@@ -4,6 +4,8 @@ open_clip_torch>=2.20
 scikit-learn>=1.3
 imbalanced-learn
 faiss-cpu
+xgboost
+lightgbm
 pandas
 openpyxl
 scipy

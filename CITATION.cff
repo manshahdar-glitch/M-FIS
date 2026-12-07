@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the following paper."
+title: "Cross-Modal Fuzziness-Guided Instance Selection for Data-Efficient Learning with Multimodal Foundation Models"
+authors:
+  - family-names: Manshah
+    given-names: Muhammad
+  - family-names: Aamir Raza
+    given-names: Rana
+  - family-names: Chaudhary
+    given-names: Usman Mohyud Din
+  - family-names: Mohmand
+    given-names: Muhammad Ismail
+year: 2026
+version: "2.0.0"
+license: MIT
+doi: "10.5281/zenodo.22875130"
