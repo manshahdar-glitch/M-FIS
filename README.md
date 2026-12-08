@@ -2,7 +2,7 @@
 
 Reproducibility repository for the paper
 **"Cross-Modal Fuzziness-Guided Instance Selection for Data-Efficient Learning with Multimodal
-Foundation Models"** (M. Manshah, R. Aamir Raza).
+Foundation Models"**.
 
 M-FIS extends fuzziness-based instance selection to multimodal foundation-model representations.
 It scores each paired image–text sample in the frozen embedding space of a CLIP model by entropy,
