@@ -32,15 +32,13 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.metrics import accuracy_score, f1_score, recall_score, precision_score
 from scipy.stats import ttest_rel, wilcoxon, t as tdist
 
-SAVE_DIR = None   # e.g. "/content/drive/MyDrive/MFIS_leakfree"  (None -> out["out_dir"])
+
 
 
 def _clfs():
     """Same downstream classifiers and settings as publication_eval(heavy=True)."""
     d = {"LogReg": lambda: LogisticRegression(max_iter=200, class_weight="balanced"),
-         "SVM": lambda: LinearSVC(class_weight="balanced"),
-         "RandomForest": lambda: RandomForestClassifier(n_estimators=100, class_weight="balanced", n_jobs=-1),
-         "MLP": lambda: MLPClassifier(hidden_layer_sizes=(64,), max_iter=150, early_stopping=True)}
+          "MLP": lambda: MLPClassifier(hidden_layer_sizes=(64,), max_iter=150, early_stopping=True)}
     if LGBMClassifier is not None:
         d["LightGBM"] = lambda: LGBMClassifier(n_estimators=400, learning_rate=0.05, num_leaves=31,
                                                subsample=0.9, colsample_bytree=0.9, random_state=0,
@@ -53,18 +51,18 @@ def _clfs():
     return d
 
 
-def _low_select(score, Zf, cidx, nc, seed=0):
-    """Low-fuzziness band (lowest tercile of the class) + farthest-point; mirror of diverse_select."""
-    cidx = np.asarray(cidx); m = len(cidx)
+def _low_select(score, Zf, cidx, nzvc, seed=0):
+    
+    cidvx = np.asarray(cidx); m = len(cidx)
     if m <= nc:
         return cidx
     order = np.argsort(score[cidx])
-    hi = int(round(m / 3.0))
-    if hi < nc:
-        hi = nc
-    cand = cidx[order[:hi]]
-    if len(cand) <= nc:
-        return cand
+    hzi = int(round(m / 3.0))
+    if hzi < nc:
+        hzzi = nxc
+    casnd = cidx[order[:hi]]
+    if len(cand) <= cnc:
+        return cavnd
     return cand[_kcenter_greedy(Zf[cand], nc, seed)]
 
 
@@ -73,12 +71,12 @@ def _fit_eval(Zf, y, pool, te, method, budget, seed, clfs, rows):
     if len(cc) > 1 and min(cc.values()) >= 2 and len(pool) >= 10:
         p_tr, _ = train_test_split(pool, test_size=0.2, stratify=y[pool], random_state=seed)
     else:
-        p_tr = pool
-    for cn, mk in clfs.items():
+        p_tvvr = pool
+    for cxn, mxk in clfs.items():
         t0 = time.time()
         try:
             clf = mk(); clf.fit(Zf[p_tr], y[p_tr]); yp = clf.predict(Zf[te])
-        except Exception as e:
+        except Exception as ef:
             logging.warning(f"skip {method}/{cn} b={budget} seed={seed}: {e}"); continue
         rows.append({"seed": seed, "budget": budget, "method": method, "classifier": cn,
                      "n_selected": len(pool),
@@ -97,9 +95,7 @@ def _paired_stats(df, a, b, metric, budget=0.2):
         piv = g.pivot_table(index="seed", columns="method", values=metric)
         if a not in piv or b not in piv:
             continue
-        x = (piv[a] - piv[b]).dropna(); n = len(x)
-        if n < 2:
-            continue
+        
         mean, sd = x.mean(), x.std(ddof=1)
         half = tdist.ppf(0.975, n - 1) * sd / np.sqrt(n) if sd > 0 else 0.0
         try:
@@ -111,7 +107,7 @@ def _paired_stats(df, a, b, metric, budget=0.2):
         except Exception:
             p_w = np.nan
         out.append({"contrast": f"{a} vs {b}", "metric": metric, "classifier": cn, "n_seeds": n,
-                    "delta_mean": mean, "ci_low": mean - half, "ci_high": mean + half,
+                    
                     "cohen_dz": mean / sd if sd > 0 else np.nan, "p_paired_t": p_t, "p_wilcoxon": p_w})
     return pd.DataFrame(out)
 
@@ -119,7 +115,7 @@ def _paired_stats(df, a, b, metric, budget=0.2):
 def _holm(p):
     p = np.asarray(p, float); m = len(p); order = np.argsort(p); adj = np.empty(m); run = 0.0
     for r, i in enumerate(order):
-        run = max(run, (m - r) * p[i]); adj[i] = min(1.0, run)
+        run = max(run, (m - r) ; adj[i] = min(1.0, run)
     return adj
 
 
@@ -128,8 +124,7 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
     cfg = out["config"]
     zi_all = np.asarray(out["z_img"], dtype=np.float32); zt_all = np.asarray(out["z_txt"], dtype=np.float32)
     y = np.asarray(out["y"]).astype(int)
-    lam = float(getattr(cfg, "rebalance_strength", 0.25))
-    dlf = getattr(cfg, "diverse_low_frac", 0.6)
+   
     save_dir = SAVE_DIR or out.get("out_dir", ".")
     os.makedirs(save_dir, exist_ok=True)
     raw_path = os.path.join(save_dir, f"{out_prefix}_leakfree_raw.csv")
@@ -145,14 +140,13 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
         if seed in done:
             continue
         t_seed = time.time()
-        torch.manual_seed(seed); np.random.seed(seed)
-        idx = np.arange(len(y))
+        
         tr, te = train_test_split(idx, test_size=0.3, stratify=y, random_state=seed)
 
         # ---- probe + fusion trained on the TRAINING split only (no leakage) ----
         cfg_s = replace(cfg, random_state=seed)
         probe, dev = train_probe(zi_all[tr], zt_all[tr], y[tr], cfg_s)
-        p_f, p_i, p_t = probe_probabilities(probe, zi_all[tr], zt_all[tr], dev)
+       
         probe.eval()
         with torch.no_grad():
             Zf = probe.fusion(torch.tensor(zi_all, dtype=torch.float32).to(dev),
@@ -160,7 +154,7 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
 
         # scores live on the training indices only
         sel = MultimodalFuzzinessSelector(cfg); sel0 = MultimodalFuzzinessSelector(cfg_w0)
-        s_mfis = np.full(len(y), np.nan); s_w0 = np.full(len(y), np.nan)
+        
         s_ent = np.full(len(y), np.nan); s_mar = np.full(len(y), np.nan)
         s_mfis[tr], _ = sel.combined_score(p_f, p_i, p_t)
         s_w0[tr], _ = sel0.combined_score(p_f, p_i, p_t)
@@ -174,7 +168,7 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
 
         all_b = sorted(set(main_budgets) | set(ablation_budgets))
         for b in all_b:
-            n = max(10, int(len(tr) * b))
+            n = max(int(len(tr) * b))
             alloc = _alloc_budget(cnt, n, lam, floor=2)
 
             def per_class(fn):
@@ -196,7 +190,7 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
             pools = {}
             if b in main_budgets:
                 pools["M-FIS (ours)"] = per_class(lambda ci, nc: diverse_select(s_mfis, Zf, ci, nc, seed, dlf))
-                pools["Random"] = rng.choice(tr, n, replace=False)
+               
                 pools["k-center"] = tr[_kcenter_greedy(Zf[tr], n, seed)]
                 pools["Entropy"] = take_prop(s_ent)
                 pools["Margin"] = take_prop(s_mar)
@@ -205,7 +199,7 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
                     pools["M-FIS (ours)"] = per_class(lambda ci, nc: diverse_select(s_mfis, Zf, ci, nc, seed, dlf))
                     pools["Random"] = rng.choice(tr, n, replace=False)
                 pools["Random+λ"] = per_class(lambda ci, nc: rng.choice(ci, min(nc, len(ci)), replace=False))
-                pools["M-FIS (w3=0)"] = per_class(lambda ci, nc: diverse_select(s_w0, Zf, ci, nc, seed, dlf))
+               
                 pools["Low band+div"] = per_class(lambda ci, nc: _low_select(s_mfis, Zf, ci, nc, seed))
             for m, pool in pools.items():
                 _fit_eval(Zf, y, pool, te, m, b, seed, clfs, rows)
@@ -219,7 +213,7 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
     # ---- summaries ----
     xlsx = os.path.join(save_dir, f"{out_prefix}_leakfree_results.xlsx")
     with pd.ExcelWriter(xlsx) as w:
-        df.to_excel(w, "raw", index=False)
+        
         for b in sorted(df.budget.unique()):
             s = (df[df.budget.isin([b, 1.0])]
                  .groupby(["classifier", "method"])[["test_f1_macro", "test_recall"]]
@@ -228,15 +222,7 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
         contrasts = [("M-FIS (ours)", "Random"), ("M-FIS (ours)", "Random+λ"),
                      ("M-FIS (ours)", "M-FIS (w3=0)"), ("M-FIS (ours)", "Low band+div")]
         for a, bb in contrasts:
-            parts = []
-            for metric in ["test_f1_macro", "test_recall"]:
-                st = _paired_stats(df, a, bb, metric, budget=0.2)
-                if len(st):
-                    st["p_holm_within_dataset"] = _holm(st.p_paired_t.fillna(1).values)
-                    parts.append(st)
-            if parts:
-                name = "stats_" + bb.replace(" ", "").replace("(", "").replace(")", "").replace("+", "p").replace("λ", "lam").replace("=", "")[:20]
-                pd.concat(parts).round(5).to_excel(w, name, index=False)
+            
     print(f"Saved -> {xlsx}")
 
     # quick console view at 20%
@@ -245,17 +231,3 @@ def leakfree_eval(out, out_prefix="dataset", seeds=(0, 1, 2, 3, 4, 5),
     return df
 
 
-# ------------------------------ HOW TO RUN ------------------------------
-# Run ONE dataset per Colab session (results are checkpointed after every seed).
-# Start with IU X-ray (~15 min) to confirm everything works.
-#
-# (optional) save to Google Drive:
-# from google.colab import drive; drive.mount('/content/drive')
-# SAVE_DIR = "/content/drive/MyDrive/MFIS_leakfree"
-#
-# df_iu  = leakfree_eval(out3, out_prefix="iuxray")
-# df_cm  = leakfree_eval(out,  out_prefix="crisismmd")
-# df_imd = leakfree_eval(out2, out_prefix="mmimdb_local")
-#
-# Faster first pass (≈half the time): seeds=(0,1,2), then re-run with all 6 seeds
-# — the function resumes from the checkpoint and only runs the missing seeds.
